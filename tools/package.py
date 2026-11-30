@@ -10,6 +10,8 @@ files = {f'{ADDON}/{ADDON}.toc': toc}
 for n in names:
     files[f'{ADDON}/{n}'] = ROOT / n
 files[f'{ADDON}/README.md'] = ROOT / 'README.md'
+files[f'{ADDON}/LICENSE.txt'] = ROOT / 'LICENSE.txt'
+files[f'{ADDON}/AI-NOTICE.md'] = ROOT / 'AI-NOTICE.md'
 
 def contents(p):
     return p.read_bytes().replace(b'\r\n', b'\n')
