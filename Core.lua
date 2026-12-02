@@ -10,7 +10,7 @@
 local ADDON, VMH = ...
 VoidMarkHealer = VMH
 VMH.name = ADDON
-VMH.version = "1.2.2"
+VMH.version = "1.2.3"
 VMH.modules = {}
 VMH.debugLog = {}
 VMH.session = { started = nil }
@@ -368,7 +368,7 @@ VMH:On("PLAYER_ENTERING_WORLD", function()
         VMH.sv.welcomed = true
         VMH:Print("loaded. Type /vmh for settings, /vmh preview to place the crowd-control display.")
     end
-    VMH.Profiles:AutoSwitch()
+    VMH.Profiles:AutoSwitch(true)
     each("OnEnterWorld")
     VMH:QueueAuraScan()
 end)

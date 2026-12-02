@@ -132,6 +132,7 @@ function P:Load()
     end
     VMH:Debug("---- loaded v" .. VMH.version .. ", profile " .. tostring(cdb.profile))
     self.lastKey = nil
+    self.pendingKey = nil
 end
 
 function P:Current() return VMH.csv and VMH.csv.profile end
@@ -170,15 +171,42 @@ end
 
 -- Switches only when the location type changes, so a profile picked by hand
 -- stays until you move to a different kind of content.
-function P:AutoSwitch()
-    if not VMH.csv or not VMH.csv.autoSwitch then return end
-    local key = self:ContextKey()
+-- 1.2.3: group/zone events can flicker (a guildie logging on, LFG roster
+-- churn) and used to flip Dungeon/Solo over and over. Open-world group changes
+-- must hold steady for SETTLE seconds first; instance changes switch at once.
+P.SETTLE = 3
+
+function P:ApplyKey(key)
+    self.pendingKey = nil
     if key == self.lastKey then return end
     self.lastKey = key
     local target = VMH.csv.autoMap[key]
     if target and VMH.sv.profiles[target] and target ~= VMH.csv.profile then
         self:Select(target, false)
     end
+end
+
+function P:AutoSwitch(immediate)
+    if not VMH.csv or not VMH.csv.autoSwitch then return end
+    local key = self:ContextKey()
+    local function open(k) return k == "world" or k == "worldGroup" end
+    -- Entering or leaving an instance is real; only open-world group changes wait.
+    if immediate or self.lastKey == nil or not (open(key) and open(self.lastKey)) then
+        return self:ApplyKey(key)
+    end
+    if key == self.lastKey then
+        self.pendingKey = nil
+        return
+    end
+    if self.pendingKey == key then return end
+    self.pendingKey = key
+    self.pendingToken = (self.pendingToken or 0) + 1
+    local token = self.pendingToken
+    VMH.After(self.SETTLE, function()
+        if token ~= P.pendingToken or P.pendingKey ~= key then return end
+        if not VMH.csv or not VMH.csv.autoSwitch then P.pendingKey = nil return end
+        if P:ContextKey() == key then P:ApplyKey(key) else P.pendingKey = nil; P:AutoSwitch() end
+    end)
 end
 
 function P:IsPreset(name) return VMH.PRESETS[name] ~= nil end

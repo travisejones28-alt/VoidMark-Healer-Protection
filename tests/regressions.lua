@@ -102,6 +102,27 @@ test("loads and boots cleanly", function()
     noErrors()
 end)
 
+test("profile does not flap Dungeon/Solo on group flicker", function()
+    fresh()
+    eq(VMH.Profiles:Current(), "Dungeon", "grouped world profile")
+    S.prints = {}
+    for _ = 1, 4 do
+        S.homeGroup = false; Emit("GROUP_ROSTER_UPDATE"); Advance(0.5)
+        S.homeGroup = true; Emit("GROUP_ROSTER_UPDATE"); Advance(0.5)
+    end
+    Advance(5)
+    eq(VMH.Profiles:Current(), "Dungeon", "flicker changed the profile")
+    eq(#S.prints, 0, "flicker printed profile messages")
+    S.homeGroup = false; Emit("GROUP_ROSTER_UPDATE"); Advance(1)
+    eq(VMH.Profiles:Current(), "Dungeon", "switched before settling")
+    Advance(3)
+    eq(VMH.Profiles:Current(), "Solo", "steady solo did not switch")
+    eq(#S.prints, 1, "one message for one real change")
+    S.homeGroup = true; Emit("GROUP_ROSTER_UPDATE"); Advance(4)
+    eq(VMH.Profiles:Current(), "Dungeon", "regroup did not switch back")
+    noErrors()
+end)
+
 test("formatter never shows missing values", function()
     local F = VMH.Announce.Format
     eq(F("Healer silenced! ({dur})", {}), "Healer silenced!")

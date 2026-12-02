@@ -3,7 +3,7 @@
 ## Notes: Healer protection and group communication: crowd control, interrupts, mana, health and aggro alerts with smart countdowns.
 ## Author: Taliaa
 ## X-License: All Rights Reserved (c) 2026 Travis Jones
-## Version: 1.2.2
+## Version: 1.2.3
 ## Category: Combat
 ## IconTexture: Interface\Icons\Spell_Holy_PowerWordShield
 ## SavedVariables: VoidMarkHealerDB
