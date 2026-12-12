@@ -1094,6 +1094,7 @@ test("aggro must last 1.5 seconds, then posts right away", function()
     fresh()
     VMH.Profiles:Select("Dungeon", true)
     S.inCombat = true
+    Emit("PLAYER_REGEN_DISABLED"); Advance(5)   -- mid-fight, past the pull grace
     S.threat = 3
     Emit("UNIT_THREAT_SITUATION_UPDATE", "player")
     Advance(1.2)
@@ -1108,6 +1109,26 @@ test("aggro must last 1.5 seconds, then posts right away", function()
     Advance(2)
     eq(count(chatTexts(), "Healer has aggro!"), 1, "held 1.5s: announced")
     assert(S.chat[1].t - t0 <= 1.7, "posted about 1.5s after aggro, took " .. (S.chat[1].t - t0))
+    S.threat, S.inCombat = 0, false
+end)
+test("aggro on the pull: quiet if the tank picks it up, posted if it stays", function()
+    fresh()
+    VMH.Profiles:Select("Dungeon", true)
+    S.inCombat = true
+    S.threat = 3
+    Emit("PLAYER_REGEN_DISABLED"); Advance(3)
+    S.threat = 0
+    Emit("UNIT_THREAT_SITUATION_UPDATE", "player"); Advance(5)
+    eq(count(chatTexts(), "Healer has aggro!"), 0, "3s of pull aggro, tank took it: quiet")
+    S.inCombat = false; Emit("PLAYER_REGEN_ENABLED"); Advance(5)
+    S.inCombat = true
+    S.threat = 3
+    local t0 = NOW
+    Emit("PLAYER_REGEN_DISABLED"); Advance(3.5)
+    eq(count(chatTexts(), "Healer has aggro!"), 0, "still in pull grace")
+    Advance(1.5)
+    eq(count(chatTexts(), "Healer has aggro!"), 1, "still on you after grace: posted")
+    assert(S.chat[#S.chat].t - t0 <= 4.3, "posted right at grace end, took " .. (S.chat[#S.chat].t - t0))
     S.threat, S.inCombat = 0, false
 end)
 test("aggro: tank still above you on threat (status 2) is quiet", function()
@@ -1155,7 +1176,7 @@ test("aggro: any mob, as before 1.1.9 (no elite filter)", function()
     VMH.Profiles:Select("Dungeon", true)
     S.inCombat = true
     S.threat = 3
-    Emit("UNIT_THREAT_SITUATION_UPDATE", "player"); Advance(3)
+    Emit("UNIT_THREAT_SITUATION_UPDATE", "player"); Advance(5)
     eq(count(chatTexts(), "Healer has aggro!"), 1, "threat says aggro, no visible mob needed")
     eq(VMH.db.alerts.aggro.eliteOnly, nil, "old setting removed")
     S.threat, S.inCombat = 0, false

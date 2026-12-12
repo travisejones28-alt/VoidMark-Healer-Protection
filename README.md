@@ -118,6 +118,9 @@ Tests run against a mocked client (including secret values). They do not replace
 
 ## Changes
 
+**1.2.5** - No aggro alerts from the pull itself. For the first 4 seconds of a fight the tank is still building
+threat, so aggro is held back; if a mob is still on you when that time is up, it posts right away.
+
 **1.2.4** - Calmer aggro alert: it needs 1.5 seconds of aggro (was 1), and only counts when you are the mob's
 top threat. A mob that turns to you while the tank still has more threat (it goes back by itself) no longer posts.
 

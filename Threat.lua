@@ -18,6 +18,8 @@ T.multi = false
 T.pending = false
 T.calmSince = nil
 T.AGGRO_HOLD = 1.5 -- seconds of aggro before it is announced
+T.PULL_GRACE = 4   -- 1.2.5: first seconds of a fight, while the tank builds threat
+T.combatStart = nil
 
 local EXTRA_UNITS = { "target", "focus", "arena1", "arena2", "arena3", "arena4", "arena5", "boss1", "boss2", "boss3", "boss4", "boss5" }
 
@@ -84,6 +86,7 @@ function T:Evaluate()
     self.attackers, self.playerAttackers = count, players
     local a = VMH.db.alerts
     local inCombat = VMH.Safe(_G.UnitAffectingCombat, "player") == true
+    if inCombat then self.combatStart = self.combatStart or now else self.combatStart = nil end
 
     -- Aggro (PvE): threat API first, visible NPC targeting as fallback.
     -- 1.2.4: only status 3 (securely tanking) counts. Status 2 means the mob is
@@ -96,7 +99,12 @@ function T:Evaluate()
         if not self.aggro then
             -- must last 1.5 seconds: a mob briefly turning to you isn't aggro
             self.aggroSince = self.aggroSince or now
-            if now - self.aggroSince >= T.AGGRO_HOLD then
+            -- On the pull the tank hasn't built threat yet: wait out the grace
+            -- window, then post only if the mob is still on you.
+            local graceLeft = self.combatStart and (self.combatStart + T.PULL_GRACE - now) or 0
+            if graceLeft > 0 then
+                self:Queue(graceLeft + 0.05)
+            elseif now - self.aggroSince >= T.AGGRO_HOLD then
                 self.aggro = true
                 self.aggroSince = nil
                 VMH.Announce:Alert("aggro", { name = npcName })
@@ -156,8 +164,8 @@ function T:Init()
     VMH:On("NAME_PLATE_UNIT_ADDED", function() T:Queue() end)
     VMH:On("NAME_PLATE_UNIT_REMOVED", function() T:Queue() end)
     VMH:On("PLAYER_TARGET_CHANGED", function() T:Queue() end)
-    VMH:On("PLAYER_REGEN_DISABLED", function() T:Queue() end)
-    VMH:On("PLAYER_REGEN_ENABLED", function() T:Queue() end)
+    VMH:On("PLAYER_REGEN_DISABLED", function() T.combatStart = VMH.Now(); T:Queue() end)
+    VMH:On("PLAYER_REGEN_ENABLED", function() T.combatStart = nil; T:Queue() end)
     VMH:On("UNIT_TARGET", function(_, unit) if watchedUnit(unit) then T:Queue() end end)
     VMH:On("UNIT_THREAT_SITUATION_UPDATE", function() T:Queue(0.05) end)
     VMH:On("UNIT_THREAT_LIST_UPDATE", function() T:Queue() end)
@@ -165,5 +173,6 @@ end
 
 function T:OnEnterWorld()
     self.aggro, self.threatHigh, self.multi = false, false, false
+    self.combatStart = nil
     self:Queue()
 end
