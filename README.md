@@ -118,6 +118,11 @@ Tests run against a mocked client (including secret values). They do not replace
 
 ## Changes
 
+**1.2.6** - Raids stay quiet: the Raid profile turns off the Aggro & Threat and Mana & Health alerts (they're for
+dungeons and were crowding the chat). Crowd control alerts stay on. Your saved Raid profile is switched over once;
+anything you turn back on stays on. New sliders on the Aggro & Threat page: "Aggro must last" (how long a mob has to
+stay on you before it posts, default 1.5 s) and "Ignore aggro at the start of a fight" (default 4 s), per profile.
+
 **1.2.5** - No aggro alerts from the pull itself. For the first 4 seconds of a fight the tank is still building
 threat, so aggro is held back; if a mob is still on you when that time is up, it posts right away.
 

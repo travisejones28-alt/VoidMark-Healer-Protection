@@ -17,8 +17,17 @@ T.threatHigh = false
 T.multi = false
 T.pending = false
 T.calmSince = nil
-T.AGGRO_HOLD = 1.5 -- seconds of aggro before it is announced
-T.PULL_GRACE = 4   -- 1.2.5: first seconds of a fight, while the tank builds threat
+T.AGGRO_HOLD = 1.5 -- seconds of aggro before it is announced (default)
+T.PULL_GRACE = 4   -- 1.2.5: first seconds of a fight, while the tank builds threat (default)
+-- 1.2.6: both are sliders on the Aggro & Threat page, per profile
+function T:Hold()
+    local a = VMH.db and VMH.db.alerts and VMH.db.alerts.aggro
+    return tonumber(a and a.hold) or T.AGGRO_HOLD
+end
+function T:Grace()
+    local a = VMH.db and VMH.db.alerts and VMH.db.alerts.aggro
+    return tonumber(a and a.pullGrace) or T.PULL_GRACE
+end
 T.combatStart = nil
 
 local EXTRA_UNITS = { "target", "focus", "arena1", "arena2", "arena3", "arena4", "arena5", "boss1", "boss2", "boss3", "boss4", "boss5" }
@@ -101,15 +110,15 @@ function T:Evaluate()
             self.aggroSince = self.aggroSince or now
             -- On the pull the tank hasn't built threat yet: wait out the grace
             -- window, then post only if the mob is still on you.
-            local graceLeft = self.combatStart and (self.combatStart + T.PULL_GRACE - now) or 0
+            local graceLeft = self.combatStart and (self.combatStart + self:Grace() - now) or 0
             if graceLeft > 0 then
                 self:Queue(graceLeft + 0.05)
-            elseif now - self.aggroSince >= T.AGGRO_HOLD then
+            elseif now - self.aggroSince >= self:Hold() then
                 self.aggro = true
                 self.aggroSince = nil
                 VMH.Announce:Alert("aggro", { name = npcName })
             else
-                self:Queue(T.AGGRO_HOLD + 0.05 - (now - self.aggroSince))
+                self:Queue(self:Hold() + 0.05 - (now - self.aggroSince))
             end
         end
     elseif self.aggro then

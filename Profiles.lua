@@ -91,6 +91,18 @@ function P:Load()
         for _, l in ipairs(VMH.debugLog or {}) do db.log[#db.log + 1] = l end
         VMH.debugLog = db.log
     end
+    -- 1.2.6: aggro and mana/health alerts off in the Raid profile (once;
+    -- anything you turn back on afterwards stays on)
+    if not db.raidQuietSet then
+        db.raidQuietSet = true
+        local r = db.profiles.Raid
+        if type(r) == "table" and type(r.alerts) == "table" then
+            for _, def in ipairs(VMH.ALERTS) do
+                local a = r.alerts[def.key]
+                if type(a) == "table" and (def.tab == "aggro" or def.tab == "mana") then a.enabled = false end
+            end
+        end
+    end
     -- 1.2.1: elite-only aggro was reverted; drop its saved setting
     for _, prof in pairs(db.profiles) do
         local a = type(prof) == "table" and type(prof.alerts) == "table" and prof.alerts.aggro

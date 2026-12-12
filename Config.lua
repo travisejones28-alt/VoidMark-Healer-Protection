@@ -349,6 +349,13 @@ end
 
 function Cfg:Build_aggro(page)
     self:AlertSection(page, "aggro")
+    -- 1.2.6: how long a mob must stay on you before "Healer has aggro!" posts
+    page:Header("Enemy aggro timing")
+    local function ag() return db().alerts.aggro end
+    slider(page, 12, "Aggro must last", 0.5, 6, 0.5, function() return tonumber(ag().hold) or VMH.Threat.AGGRO_HOLD end,
+        function(v) ag().hold = v end, function(v) return v .. "s" end)
+    slider(page, 12, "Ignore aggro at the start of a fight", 0, 10, 1, function() return tonumber(ag().pullGrace) or VMH.Threat.PULL_GRACE end,
+        function(v) ag().pullGrace = v end, function(v) return v == 0 and "off" or (v .. "s") end)
     page:Note("Enemy counts use visible enemies: turn enemy nameplates on to see more than your target and focus. Line-of-sight names use your mouseover or friendly target.", 44)
 end
 

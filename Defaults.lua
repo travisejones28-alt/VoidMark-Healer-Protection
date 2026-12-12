@@ -194,6 +194,11 @@ VMH.PRESETS = {
             p.alerts[k].channels = { self = true }
         end
         p.alerts.aggro.channels = { self = true }
+        -- 1.2.6: aggro and mana/health alerts are for dungeons; in raids they
+        -- crowded the chat. Crowd control alerts stay on. Any can be turned back on.
+        for _, a in ipairs(VMH.ALERTS) do
+            if a.tab == "aggro" or a.tab == "mana" then p.alerts[a.key].enabled = false end
+        end
         p.countdown.chat = false       -- countdown stays on screen in raids
         p.countdown.recoveryShort = false
     end,

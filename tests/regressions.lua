@@ -1131,6 +1131,59 @@ test("aggro on the pull: quiet if the tank picks it up, posted if it stays", fun
     assert(S.chat[#S.chat].t - t0 <= 4.3, "posted right at grace end, took " .. (S.chat[#S.chat].t - t0))
     S.threat, S.inCombat = 0, false
 end)
+test("1.2.6: aggro alert off in raids, hold and pull grace from the settings", function()
+    fresh()
+    VMH.Profiles:Select("Raid", true)
+    eq(VMH.db.alerts.aggro.enabled, false, "raid preset: aggro off")
+    for _, a in ipairs(VMH.ALERTS) do
+        local want = not (a.tab == "aggro" or a.tab == "mana") and VMH.ALERT_BY_KEY[a.key] and nil
+        if a.tab == "aggro" or a.tab == "mana" then eq(VMH.db.alerts[a.key].enabled, false, "raid: " .. a.key .. " off") end
+    end
+    eq(VMH.db.alerts.silence.enabled, true, "raid: crowd control still on")
+    S.inCombat = true; S.threat = 3
+    Emit("PLAYER_REGEN_DISABLED"); Advance(10)
+    eq(count(chatTexts(), "aggro"), 0, "raid: no aggro message")
+    S.threat, S.inCombat = 0, false; Emit("PLAYER_REGEN_ENABLED"); Advance(5)
+    -- dungeon: longer hold from the slider
+    VMH.Profiles:Select("Dungeon", true)
+    VMH.db.alerts.aggro.hold = 4
+    VMH.db.alerts.aggro.pullGrace = 0
+    S.inCombat = true
+    Emit("PLAYER_REGEN_DISABLED"); Advance(1)
+    S.threat = 3; Emit("UNIT_THREAT_SITUATION_UPDATE", "player"); Advance(3)
+    eq(count(chatTexts(), "Healer has aggro!"), 0, "hold 4s: quiet at 3s")
+    Advance(1.5)
+    eq(count(chatTexts(), "Healer has aggro!"), 1, "hold 4s: posted after 4s")
+    S.threat, S.inCombat = 0, false; Emit("PLAYER_REGEN_ENABLED"); Advance(25)
+    -- longer pull grace from the slider
+    VMH.db.alerts.aggro.hold = nil
+    VMH.db.alerts.aggro.pullGrace = 8
+    S.inCombat = true; S.threat = 3
+    local before = count(chatTexts(), "Healer has aggro!")
+    Emit("PLAYER_REGEN_DISABLED"); Advance(6)
+    eq(count(chatTexts(), "Healer has aggro!"), before, "grace 8s: quiet at 6s")
+    Advance(3)
+    eq(count(chatTexts(), "Healer has aggro!"), before + 1, "grace 8s: posted after it")
+    S.threat, S.inCombat = 0, false
+end)
+test("1.2.6: saved Raid profile gets aggro off once; turning it back on sticks", function()
+    fresh()
+    VMH.Profiles:Select("Raid", true); VMH.Profiles:Select("Dungeon", true)
+    local raid = VoidMarkHealerDB.profiles.Raid
+    assert(type(raid) == "table", "raid profile saved")
+    VoidMarkHealerDB.raidQuietSet = nil
+    raid.alerts.aggro.enabled = true          -- a profile saved before 1.2.6
+    raid.alerts.lowMana.enabled = true
+    raid.alerts.stun.enabled = true
+    VMH.Profiles:Load()
+    eq(VoidMarkHealerDB.profiles.Raid.alerts.aggro.enabled, false, "migrated off")
+    eq(VoidMarkHealerDB.profiles.Raid.alerts.lowMana.enabled, false, "mana alert migrated off")
+    eq(VoidMarkHealerDB.profiles.Raid.alerts.stun.enabled, true, "crowd control stays on")
+    VoidMarkHealerDB.profiles.Raid.alerts.aggro.enabled = true
+    VMH.Profiles:Load()
+    eq(VoidMarkHealerDB.profiles.Raid.alerts.aggro.enabled, true, "your choice sticks")
+    VMH.Profiles:Select("Dungeon", true)
+end)
 test("aggro: tank still above you on threat (status 2) is quiet", function()
     fresh()
     VMH.Profiles:Select("Dungeon", true)
