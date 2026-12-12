@@ -118,6 +118,9 @@ Tests run against a mocked client (including secret values). They do not replace
 
 ## Changes
 
+**1.2.4** - Calmer aggro alert: it needs 1.5 seconds of aggro (was 1), and only counts when you are the mob's
+top threat. A mob that turns to you while the tank still has more threat (it goes back by itself) no longer posts.
+
 **1.2.2** - Aggro posts after 1 second of aggro instead of 2, and threat changes are checked right away
 (about 1.1s from getting hit to the message).
 
@@ -152,7 +155,7 @@ when it loaded, which made every slash command typed afterwards count as the add
   (Disc/Holy specs alert as before; if talents can't be read, nothing is blocked).
 - Dungeon profile: "enemies on you" from 3 (2 is a normal pull); countdown messages only for effects of 8s or more.
   Your existing Dungeon profile is updated once if it was still on the old defaults.
-- Aggro must last 2 seconds before it is announced.
+- Aggro must last 2 seconds before it is announced (1.5 seconds since 1.2.4).
 - Less background work outside dungeons/raids and during combat mana ticks.
 
 **1.1.2** - Line of sight only alerts in combat, and only when the player you were healing is under 50% health

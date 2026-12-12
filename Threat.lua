@@ -17,7 +17,7 @@ T.threatHigh = false
 T.multi = false
 T.pending = false
 T.calmSince = nil
-T.AGGRO_HOLD = 1   -- seconds of aggro before it is announced
+T.AGGRO_HOLD = 1.5 -- seconds of aggro before it is announced
 
 local EXTRA_UNITS = { "target", "focus", "arena1", "arena2", "arena3", "arena4", "arena5", "boss1", "boss2", "boss3", "boss4", "boss5" }
 
@@ -86,13 +86,15 @@ function T:Evaluate()
     local inCombat = VMH.Safe(_G.UnitAffectingCombat, "player") == true
 
     -- Aggro (PvE): threat API first, visible NPC targeting as fallback.
+    -- 1.2.4: only status 3 (securely tanking) counts. Status 2 means the mob is
+    -- on you but the tank already has more threat - it goes back on its own.
     local status = threatStatus()
     local hasAggro
-    if status then hasAggro = status >= 2 else hasAggro = inCombat and (count - players) > 0 end
+    if status then hasAggro = status >= 3 else hasAggro = inCombat and (count - players) > 0 end
     if hasAggro then
         self.calmSince = nil
         if not self.aggro then
-            -- must last 1 second: a mob briefly turning to you isn't aggro
+            -- must last 1.5 seconds: a mob briefly turning to you isn't aggro
             self.aggroSince = self.aggroSince or now
             if now - self.aggroSince >= T.AGGRO_HOLD then
                 self.aggro = true

@@ -1090,24 +1090,36 @@ test("dungeon: 3+ enemies, countdown only from 8s, old Dungeon profile updated o
     eq(VoidMarkHealerDB.profiles.Dungeon.countdown.minDuration, 5, "your later choice sticks")
 end)
 
-test("aggro must last 1 second, then posts right away", function()
+test("aggro must last 1.5 seconds, then posts right away", function()
     fresh()
     VMH.Profiles:Select("Dungeon", true)
     S.inCombat = true
     S.threat = 3
     Emit("UNIT_THREAT_SITUATION_UPDATE", "player")
-    Advance(0.6)
+    Advance(1.2)
     S.threat = 0
     Emit("UNIT_THREAT_SITUATION_UPDATE", "player")
     Advance(3)
-    eq(count(chatTexts(), "aggro"), 0, "half-second glance: quiet")
+    eq(count(chatTexts(), "aggro"), 0, "1.2s glance: quiet")
     S.chat = {}
     S.threat = 3
     local t0 = NOW
     Emit("UNIT_THREAT_SITUATION_UPDATE", "player")
-    Advance(1.5)
-    eq(count(chatTexts(), "Healer has aggro!"), 1, "held 1s: announced")
-    assert(S.chat[1].t - t0 <= 1.2, "posted about 1s after aggro, took " .. (S.chat[1].t - t0))
+    Advance(2)
+    eq(count(chatTexts(), "Healer has aggro!"), 1, "held 1.5s: announced")
+    assert(S.chat[1].t - t0 <= 1.7, "posted about 1.5s after aggro, took " .. (S.chat[1].t - t0))
+    S.threat, S.inCombat = 0, false
+end)
+test("aggro: tank still above you on threat (status 2) is quiet", function()
+    fresh()
+    VMH.Profiles:Select("Dungeon", true)
+    S.inCombat = true
+    S.threat = 2
+    Emit("UNIT_THREAT_SITUATION_UPDATE", "player"); Advance(5)
+    eq(count(chatTexts(), "Healer has aggro!"), 0, "status 2: tank takes it back")
+    S.threat = 3
+    Emit("UNIT_THREAT_SITUATION_UPDATE", "player"); Advance(2)
+    eq(count(chatTexts(), "Healer has aggro!"), 1, "status 3: real aggro")
     S.threat, S.inCombat = 0, false
 end)
 test("can't-cast backup waits for the real effect (no double message)", function()
